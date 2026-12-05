@@ -21,6 +21,7 @@ demo-output/
 *.tiff
 *.roi
 *.zip
+!docs/quick-demo/demo-rois.zip
 *.log
 .DS_Store
 Thumbs.db

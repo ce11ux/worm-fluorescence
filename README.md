@@ -6,6 +6,21 @@
 
 本版将已验证的beta.4工作流提升为首个正式兼容基线，功能范围和测量引擎保持一致。技能负责荧光定量及复核，不负责选择示例图、图像美化或论文作图。
 
+## 先看一个小样
+
+不用安装，先看一张输入图、两条 ROI 和实际测量表。这里用两个交叠的合成矩形演示：每个 ROI 单独测量，交叠像素可以同时计入两条记录。
+
+![合成输入和根据 ImageJ 实际输出掩膜叠加的 ROI 边界；不是实验图](docs/quick-demo/preview.png)
+
+| ROI | Area_px | Mean |
+| --- | ---: | ---: |
+| DEMO_001_W01 | 2400 | 50.34625 |
+| DEMO_001_W02 | 1700 | 75.0 |
+
+[原始 PNG](docs/quick-demo/input.png) · [ImageJ 可编辑 ROI](docs/quick-demo/demo-rois.zip) · [测量 CSV](docs/quick-demo/measurements.csv) · [复现步骤](docs/quick-demo/README.md)
+
+矩形轮廓由脚本预设，数值由 ImageJ 实际测得并用原像素复算。它演示输出和复核方式，不测试 AI 识别真实线虫的能力。小样在 [GitHub 仓库](https://github.com/ce11ux/worm-fluorescence)中查看，不随技能安装包分发。
+
 ## 版本与兼容
 
 1.x保持已公布的命令、配置和固定全精度CSV格式兼容；不兼容的公开变更使用新的主版本。具体范围、错误修复与测量定义改变的区别见[兼容约定](docs/COMPATIBILITY.md)。正式版号不扩大已验证支持范围，也不代表获得真实线虫识别准确率认证。
