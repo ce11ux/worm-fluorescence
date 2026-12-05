@@ -1,59 +1,27 @@
 # worm-fluorescence
 
-**线虫荧光处理技能：AI辅助逐虫圈选，ImageJ测量，同步保留可编辑ROI与训练候选标注。**
+批量测量秀丽隐杆线虫荧光的 Codex 技能。AI 逐虫描边，你复核轮廓，ImageJ 从原图读数，导出逐虫 CSV、可编辑 ROI 和复核页。
 
-正式版：v1.0.0。面向愿意检查轮廓的研究者；目前验证Windows、单帧8位RGB图像。
+## 看看实图小样
 
-本版将已验证的beta.4工作流提升为首个正式兼容基线，功能范围和测量引擎保持一致。技能负责荧光定量及复核，不负责选择示例图、图像美化或论文作图。
+![上方是线虫 GFP 荧光图，下方用细黄线标出测量的 ROI](docs/public-demo/preview.png)
 
-## 版本与兼容
+对图中的 ROI 实测：**10,104 像素，Mean 39.477**。
 
-1.x保持已公布的命令、配置和固定全精度CSV格式兼容；不兼容的公开变更使用新的主版本。具体范围、错误修复与测量定义改变的区别见[兼容约定](docs/COMPATIBILITY.md)。正式版号不扩大已验证支持范围，也不代表获得真实线虫识别准确率认证。
+[原图](docs/media/celegans-gfp.jpg) · [可编辑 ROI](docs/public-demo/outline.roi) · [全精度 CSV](docs/public-demo/measurements.csv) · [复测步骤](docs/public-demo/README.md)
 
-## 工作方式
-
-研究者提供图片和纳入规则 → 能看图的AI代理逐虫描边、遇疑询问 → 本地ImageJ读取原图测量 → 输出逐虫数据、ROI、复核页和训练候选。
-
-单独运行Python脚本不会自动识别新虫。视觉判断依赖所用AI模型及人工复核；项目没有提供独立验证的识别准确率。开源的是技能与脚本，不包含AI模型或使用额度。
-
-## 可以得到什么
-
-- 逐虫原生ImageJ结果：Area、Mean、Min、Max，并另保留Area_px。
-- 可在ImageJ中编辑的ROI和ROI集合。
-- 可切换轮廓的逐图/局部复核页、提示性质控和原图校验记录。
-- YOLO轮廓、Labelme和逐虫独立掩膜；交叉虫可按约定共享像素。
-- 增量缓存：只重算变化项，保留历史结果。
-- 测量前完整图与局部提问图，原始/增强/叠加显示；整图、单虫与端点认可分别绑定坐标。
-- 逐虫统计资格、仅含纳入区域的最终强度表、无强度值排除清单和保留全部轮廓的ROI包。
-- 同图同编号的圈线修订前后面积、Mean和统计资格对照；旧历史缺失时明确留空。
-- 拼图预览坐标显式转换与校验、运动残影质量标记、固定列序的全精度CSV，以及最终复核图缓存复用。
-
-当前Mean是**RGB三通道非加权亮度**，不是绿色通道均值；不扣背景。灰度、16位、多通道、堆栈、其他测量口径尚未支持，不静默转换。图像导出DPI也不是显微镜空间标定。
+图源：[Dan Dickinson，Goldstein Lab，UNC Chapel Hill](https://commons.wikimedia.org/wiki/File:C._elegans.jpg)（[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)）。下图只叠加轮廓，示例数值来自公开 JPEG。
 
 ## 开始试用
 
-先按[安装与首次验证](INSTALL.md)配置Python、ImageJ/Java和本机路径。在能读取本地图片并执行Python的Codex环境安装完整技能目录；当前官方说明见[Codex技能文档](https://developers.openai.com/codex/skills/)。然后可以说：
+1. 在 Windows 上按[安装说明](INSTALL.md)配置 Codex 技能、Python 和 ImageJ。
+2. 先用 1–3 张单帧 RGB8 图像试跑。测量前确认纳入规则，复核后再扩到整批。
+3. 打开复核页检查轮廓。重跑时，只重新测量有变动的图片。
 
-> 使用 $worm-fluorescence 处理这个文件夹。先处理3张试测图，确认测量和纳入规则，给我荧光表、ROI和复核页。
+在 Codex 里可以这样说：
 
-首次试用先运行合成验证，再用自己1—3张真实图，在本机ImageJ复测相同ROI。不要首次就批量处理全部实验。
+> 用 $worm-fluorescence 先试测这个文件夹里的 3 张图。先跟我确认纳入规则，再给我逐虫 CSV、ROI 和复核页。
 
-## 配置与验收
+CSV 记录每条 ROI 的面积、Mean、最小值和最大值。Mean 为 RGB 三通道的非加权亮度，未扣背景。按纳入规则可另导出最终统计表。
 
-每批analysis_rules.json记录实际确认的测量、边缘虫、交叉虫和小虫规则；默认未确认。[规则格式](references/analysis_rules.md)支持记录不同研究者的选择，脚本不会自动判断完整比例或发育异常。
-
-虫体身份、统计资格、边界认可、训练覆盖分别记录。完整小虫不按绝对长度误排；短段是否纳入按本批实际规则和正反实例判断，不自动设置长度阈值。端点选择不授予整图认可。未标虫段不能当背景；只有边界认可且覆盖完整的样本进入训练可用清单。默认仅积累候选，训练需另选工具并单独启动。
-
-`export`保留全部已测轮廓用于技术追溯；`eligibility`记录资格，`finalize`生成筛选后的`final_statistics/`。待定或因坐标/规则变化而过期的资格会阻止最终导出。具体步骤见[外缘检查](references/boundary_checks.md)与[统计资格](references/eligibility.md)。
-
-## 验证范围
-
-提供[可重复检查](docs/VALIDATION.md)：实际ImageJ合成测量、原像素复算、重合掩膜、触边、规则确认、缓存、修改后验收失效、16位拒绝、裁剪与同源划分检查。合成矩形不是实验数据，也不是识别精度测试。
-
-本次发布的验证结果和限制见[验证记录](docs/VALIDATION.md)。仍需其他电脑、操作者与更多真实图片检验；更换AI模型后不应假定边界效果相同。
-
-## 反馈与许可
-
-安装问题或边界失败请按[贡献与反馈说明](CONTRIBUTING.md)提Issue。优先提供软件版本、错误信息和经许可的最小示例，不必上传整批实验图。
-
-[MIT许可](LICENSE)；来源与第三方依赖见[NOTICE.md](NOTICE.md)。
+[操作命令](references/workflow.md) · [统计规则](references/eligibility.md) · [合成测试](docs/quick-demo/README.md) · [验证记录](docs/VALIDATION.md) · [MIT 许可](LICENSE)

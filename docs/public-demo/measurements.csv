@@ -1,0 +1,2 @@
+﻿Group,ImageID,SourceFile,WormID,Mean,Min,Max,Area_px,Area_ImageJ,AreaUnit,BackgroundSubtracted,Method,InclusionNote,BoundaryVerified
+PUBLIC,PUBLIC_001,celegans-gfp.jpg,PUBLIC_001_W01,39.47733570863024,2,94,10104,10104.0,pixels^2,False,ImageJ_RGB_unweighted,"Demo outline of visible fluorescence, not a validated anatomical mask.",False
