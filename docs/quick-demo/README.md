@@ -2,6 +2,8 @@
 
 这是一张程序生成的 RGB 图，不是线虫实验图。两个矩形轮廓由 [make_demo.py](../../examples/make_demo.py) 预设，没有调用 AI 圈选。
 
+![合成输入和 ImageJ 掩膜边界对照](preview.png)
+
 - [input.png](input.png)：原始合成图，180 × 130 像素。
 - [demo-rois.zip](demo-rois.zip)：工作流生成的两条可编辑 ImageJ ROI。先用 ImageJ 打开 PNG，再在 ROI Manager 里点 **More → Open…** 导入 ZIP，然后可勾选 **Show All**。
 - [preview.png](preview.png)：同一张输入图的左右对照，右图只叠加 ImageJ 输出的掩膜边界，亮度未增强；不是软件截图。

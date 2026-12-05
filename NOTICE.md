@@ -14,3 +14,5 @@
 - [Shapely](https://shapely.readthedocs.io/)：多边形有效性检查。
 
 YOLO与Labelme在此指输出格式，未打包其训练器。合成图由示例程序生成，不来自真实实验；AI模型、服务和额度不包含在本项目中。
+
+README 的 GFP 显微图来自 [Dan Dickinson，Goldstein Lab，UNC Chapel Hill](https://commons.wikimedia.org/wiki/File:C._elegans.jpg)，按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 单独许可，保留原文件，不随技能包分发；项目的 MIT 许可不适用于该图。

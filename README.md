@@ -6,20 +6,11 @@
 
 本版将已验证的beta.4工作流提升为首个正式兼容基线，功能范围和测量引擎保持一致。技能负责荧光定量及复核，不负责选择示例图、图像美化或论文作图。
 
-## 先看一个小样
+![黑色背景下的绿色 GFP 荧光秀丽隐杆线虫](docs/media/celegans-gfp.jpg)
 
-不用安装，先看一张输入图、两条 ROI 和实际测量表。这里用两个交叠的合成矩形演示：每个 ROI 单独测量，交叠像素可以同时计入两条记录。
+*秀丽隐杆线虫成虫的 GFP 荧光显微图。图源：[Dan Dickinson，Goldstein Lab，UNC Chapel Hill](https://commons.wikimedia.org/wiki/File:C._elegans.jpg)，[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)，未修改。此图仅作展示，不是本项目的实验数据或测量结果。*
 
-![合成输入和根据 ImageJ 实际输出掩膜叠加的 ROI 边界；不是实验图](docs/quick-demo/preview.png)
-
-| ROI | Area_px | Mean |
-| --- | ---: | ---: |
-| DEMO_001_W01 | 2400 | 50.34625 |
-| DEMO_001_W02 | 1700 | 75.0 |
-
-[原始 PNG](docs/quick-demo/input.png) · [ImageJ 可编辑 ROI](docs/quick-demo/demo-rois.zip) · [测量 CSV](docs/quick-demo/measurements.csv) · [复现步骤](docs/quick-demo/README.md)
-
-矩形轮廓由脚本预设，数值由 ImageJ 实际测得并用原像素复算。它演示输出和复核方式，不测试 AI 识别真实线虫的能力。小样在 [GitHub 仓库](https://github.com/ce11ux/worm-fluorescence)中查看，不随技能安装包分发。
+想看工具的实际输出？[打开可复测的合成小样](docs/quick-demo/README.md)，可下载原图、可编辑 ROI 和 CSV。小样不随技能安装包分发。
 
 ## 版本与兼容
 
