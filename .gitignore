@@ -20,6 +20,7 @@ demo-output/
 *.tif
 *.tiff
 *.roi
+!docs/public-demo/outline.roi
 *.zip
 !docs/quick-demo/demo-rois.zip
 *.log

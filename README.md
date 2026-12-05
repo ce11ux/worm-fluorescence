@@ -6,11 +6,19 @@
 
 本版将已验证的beta.4工作流提升为首个正式兼容基线，功能范围和测量引擎保持一致。技能负责荧光定量及复核，不负责选择示例图、图像美化或论文作图。
 
-![黑色背景下的绿色 GFP 荧光秀丽隐杆线虫](docs/media/celegans-gfp.jpg)
+## 实图小样：从荧光图到 ROI 和 CSV
 
-*秀丽隐杆线虫成虫的 GFP 荧光显微图。图源：[Dan Dickinson，Goldstein Lab，UNC Chapel Hill](https://commons.wikimedia.org/wiki/File:C._elegans.jpg)，[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)，未修改。此图仅作展示，不是本项目的实验数据或测量结果。*
+![同一张秀丽隐杆线虫荧光显微图：上方原图，下方叠加实测 ROI](docs/public-demo/preview.png)
 
-想看工具的实际输出？[打开可复测的合成小样](docs/quick-demo/README.md)，可下载原图、可编辑 ROI 和 CSV。小样不随技能安装包分发。
+| ROI | 面积（像素数） | Mean（非加权 RGB） |
+| --- | ---: | ---: |
+| PUBLIC_001_W01 | 10,104 | 39.477 |
+
+[原始 JPEG](docs/media/celegans-gfp.jpg) · [可编辑 ImageJ ROI](docs/public-demo/outline.roi) · [全精度 CSV](docs/public-demo/measurements.csv) · [复测步骤](docs/public-demo/README.md)
+
+用 ImageJ 对公开 JPEG 的可见荧光轮廓实测，未扣背景。该图不是原始采集文件，结果仅演示流程，不能当作正式实验结果或识别精度验证。原图与叠加图按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 提供，图源：[Dan Dickinson，Goldstein Lab，UNC Chapel Hill](https://commons.wikimedia.org/wiki/File:C._elegans.jpg)。底图未调色，下图只叠加轮廓。
+
+想核对交叠区域的数值？见[合成测试小样](docs/quick-demo/README.md)。小样不随技能安装包分发。
 
 ## 版本与兼容
 
