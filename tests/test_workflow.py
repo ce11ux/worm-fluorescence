@@ -2,9 +2,11 @@
 from pathlib import Path
 import copy
 import hashlib
+import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
@@ -13,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import rules
 import workflow as wf
 import metadata
+import environment
 
 
 def confirmed():
@@ -21,6 +24,48 @@ def confirmed():
     value['inclusion'].update(confirmed=True, border_policy='ask', crossing_policy='ask', small_worm_policy='ask')
     value['evidence'].update(user_quote='SYNTHETIC TEST ONLY', scope='temporary synthetic fixture')
     return value
+
+
+class ImageJDiagnosticsTests(unittest.TestCase):
+    def test_zero_exit_without_macro_completion_is_a_failure(self):
+        output = b"java.awt.HeadlessException"
+        with tempfile.TemporaryDirectory() as tmp:
+            prefs = Path(tmp) / "IJ_Prefs.txt"
+            prefs.write_bytes(b"measurements=19")
+            config = {"java": "java", "ij_jar": "ij.jar", "prefs": str(prefs)}
+            with patch.object(environment.subprocess, "run", return_value=
+                              subprocess.CompletedProcess([], 0, stdout=output)):
+                result = environment.probe_imagej(config)
+            self.assertFalse(result["ok"])
+            self.assertIn("xvfb-run", result["error"])
+            self.assertEqual(prefs.read_bytes(), b"measurements=19")
+
+    def test_missing_audit_reports_headless_error_and_keeps_log(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            stage = Path(tmp)
+            src = {"group": "DEMO", "image_id": "D01"}
+            d = wf.image_dir(stage, src)
+            d.mkdir(parents=True)
+            log = d / "ImageJ_run.log"
+            log.write_bytes(b"java.awt.HeadlessException")
+            def missing_audit(*_):
+                (d / "ImageJ_audit.tsv").read_bytes()
+            with patch.object(wf.engine, "process", side_effect=missing_audit):
+                with self.assertRaisesRegex(RuntimeError, "xvfb-run.*ImageJ_run.log"):
+                    wf.measure_image(stage, src, {})
+            self.assertEqual(log.read_bytes(), b"java.awt.HeadlessException")
+
+    def test_nonzero_imagej_exit_keeps_log(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            stage = Path(tmp)
+            src = {"group": "DEMO", "image_id": "D01"}
+            d = wf.image_dir(stage, src)
+            d.mkdir(parents=True)
+            error = subprocess.CalledProcessError(1, ["java"], output=b"bad classpath")
+            with patch.object(wf.engine, "process", side_effect=error):
+                with self.assertRaisesRegex(RuntimeError, "exited with code 1"):
+                    wf.measure_image(stage, src, {})
+            self.assertEqual((d / "ImageJ_run.log").read_bytes(), b"bad classpath")
 
 
 class RulesTests(unittest.TestCase):

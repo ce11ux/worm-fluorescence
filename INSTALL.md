@@ -1,6 +1,6 @@
 # 安装与首次验证
 
-推荐Windows和Python 3.13，另需可用的ImageJ 1.x与Java，以及能查看本地图片/运行Python的AI代理。本版固定依赖按Python 3.13验证；其他系统尚未验证。
+推荐Windows和Python 3.13，另需可用的ImageJ 1.x与Java，以及能查看本地图片/运行Python的AI代理。正式支持范围以Windows为准；Linux上的合成测量见下文。
 
 ## 安装技能
 
@@ -36,6 +36,21 @@ configure不会覆盖已有配置或修改ImageJ偏好；另存用--output 新�
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
+
+## Linux 无桌面环境：ImageJ 批处理
+
+ImageJ 1.x 的 `-batch` 不会弹出主窗，但该项目使用的宏仍调用 Java AWT。只有 `java -version` 通过，并不代表能测量。请安装含 AWT/X11 库的完整 Java（例如 Debian/Ubuntu 的 `openjdk-21-jre`，而非仅 `openjdk-21-jre-headless`）；没有可用 X11 显示时另需 Xvfb 和 xauth。
+
+沿用上文配置，也可用 `configure --java` 指定完整 Java。无桌面时用 `xvfb-run` 包住 Python 命令，让它启动的 ImageJ 继承虚拟显示：
+
+```bash
+xvfb-run -a .venv/bin/python -X utf8 scripts/environment.py doctor --config environment.json
+xvfb-run -a .venv/bin/python -X utf8 scripts/verify_install.py --config environment.json --output ../worm-synthetic-verification
+```
+
+示例假定已创建 `.venv`，并把配置另存为项目目录下的 `environment.json`。输出目录必须在项目之外且尚不存在。实际批次的 `workflow.py measure` 也需要同样的显示环境；已有可用 X11 时不必加 `xvfb-run`。不要用 `-Djava.awt.headless=true`，它不能替代虚拟显示。
+
+`doctor` 会在临时目录用合成 TIFF 实际跑一次 ImageJ，不读实验图、不改原偏好。若 `imagej_batch` 失败，检查其中的错误；若正式测量失败，查看错误指向的 `ImageJ_run.log`。Linux合成验证不等于全平台支持或真实图准确率验证。
 
 ## 自己的1—3张真实图
 

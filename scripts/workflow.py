@@ -1,7 +1,7 @@
 """Local, incremental ImageJ fluorescence/ROI workflow. No model/API calls."""
 from pathlib import Path
 import argparse, contextlib, csv, hashlib, html, importlib.metadata, io, json
-import os, re, shutil, sys, time, traceback, uuid, zipfile
+import os, re, shutil, subprocess, sys, time, traceback, uuid, zipfile
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFont
 from roifile import roiread
@@ -195,6 +195,27 @@ def prepare(args):
         cache[id]=key;prepared+=1;prepared_ids.append(id)
     selected=set(args.images or prepared_ids)
     write(d/'preview_cache.json',cache);return dict(prepared=prepared,prepared_ids=prepared_ids,display_only=True,view_sizes={r['image_id']:[r.get('view_width',1000),r.get('view_height',754)] for r in inv if r['image_id'] in selected})
+def measure_image(stage, src, selection):
+    # Keep the existing engine and its cache fingerprint unchanged.
+    d = image_dir(stage, src)
+    log = d / "ImageJ_run.log"
+    try:
+        engine.process(selection, src)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        output = exc.output or b""
+        if d.is_dir():
+            log.write_bytes(output)
+        hint = environment.imagej_runtime_hint(output)
+        reason = "ImageJ macro timed out." if isinstance(exc, subprocess.TimeoutExpired) else f"ImageJ exited with code {exc.returncode}."
+        raise RuntimeError(f"{reason} {hint or 'Check the Java/ImageJ configuration.'} Log: {log}") from exc
+    except FileNotFoundError as exc:
+        expected = {"ImageJ_audit.tsv", "ImageJ_preferences_directory.txt"}
+        if not exc.filename or Path(exc.filename).parent != d or Path(exc.filename).name not in expected or not log.is_file():
+            raise
+        hint = environment.imagej_runtime_hint(log.read_bytes())
+        raise RuntimeError(f"ImageJ macro did not produce {Path(exc.filename).name}. "
+                           f"{hint or 'Check the macro log for the original error.'} Log: {log}") from exc
+
 def measure(args):
     run=Path(args.run).resolve();inv,sels=data(run);c=read(run/'workflow.json');p=profile(c);cache=read(run/'cache.json',{});done=hit=0;pending=[]
     rules.load(run,require_confirmed=True)
@@ -212,7 +233,7 @@ def measure(args):
         stage=inside(run,run/'.staging'/(id+'_'+stamp()));stage.mkdir(parents=True)
         set_engine(stage,c)
         with contextlib.redirect_stdout(io.StringIO()):
-            if s['worms']:engine.process(s,src)
+            if s['worms']:measure_image(stage,src,s)
             else:blank(stage,src,s)
         audited=audit_image(stage,src,s)
         pairs=[(image_dir(stage,src),image_dir(run,src))]

@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 PROFILE = "RGB8_unweighted_original_pixels_no_background"
@@ -80,6 +81,52 @@ def configure(args):
                 preferences_changed=False, experimental_settings_confirmed=False)
 
 
+def imagej_runtime_hint(output):
+    if isinstance(output, bytes):
+        output = output.decode("utf-8", errors="replace")
+    normalized = (output or "").lower()
+    if any(marker in normalized for marker in ("headlessexception", "no x11 display",
+            "can't connect to x11", "libawt_xawt", "headful library support")):
+        return ("ImageJ 1.x batch macros still need a GUI-capable Java runtime. "
+                "On Linux, use a working X11 display or run the Python command with xvfb-run -a; "
+                "ensure Java includes AWT/X11 libraries (not a headless-only package). "
+                "Do not set -Djava.awt.headless=true.")
+    return None
+
+
+def probe_imagej(config):
+    # Exercise ImageJ with a generated image, without opening user data
+    # or loading/writing the caller's live ImageJ preferences.
+    from PIL import Image
+
+    try:
+        with tempfile.TemporaryDirectory(prefix="worm-imagej-doctor-") as tmp:
+            runtime = Path(tmp)
+            shutil.copy2(config["prefs"], runtime / "IJ_Prefs.txt")
+            macro = runtime / "probe.ijm"
+            sample = runtime / "probe.tif"
+            Image.new("RGB", (8, 8), (30, 60, 90)).save(sample)
+            sample_path = json.dumps(sample.as_posix(), ensure_ascii=True)
+            macro.write_text('setBatchMode(true);\nrun("Clear Results");\n'
+                             f'open({sample_path});\nrun("Measure");\nclose();\n'
+                             'if (nResults != 1) exit("Expected one measurement");\n'
+                             'File.saveString("ok", "probe.ok");\n', encoding="ascii")
+            result = subprocess.run([config["java"], "-Duser.home=" + tmp, "-cp",
+                                     config["ij_jar"], "ij.ImageJ", "-batch", str(macro)],
+                                    cwd=runtime, stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT, timeout=15)
+            if result.returncode == 0 and (runtime / "probe.ok").is_file():
+                return dict(ok=True)
+    except subprocess.TimeoutExpired as exc:
+        return dict(ok=False, error=imagej_runtime_hint(exc.output) or "ImageJ macro timed out.")
+    except OSError as exc:
+        return dict(ok=False, error=str(exc))
+    output = result.stdout.decode("utf-8", errors="replace")
+    return dict(ok=False, returncode=result.returncode,
+                error=imagej_runtime_hint(output) or "ImageJ did not complete the batch macro.",
+                output=output.strip()[:2000])
+
+
 def doctor(args):
     checks = {"python": {"version": platform.python_version(), "ok": sys.version_info >= (3, 10)}}
     for distribution, module in PACKAGES.items():
@@ -110,6 +157,8 @@ def doctor(args):
                 unweighted_rgb=not bool(int(prefs.get("prefs.options", 0)) & 256))
         else:
             checks["measurement_profile"] = dict(ok=False, reason="Preferences unavailable")
+        if all(checks[name]["ok"] for name in ("java", "ij_jar", "prefs", "Pillow")):
+            checks["imagej_batch"] = probe_imagej(config)
     except Exception as exc:
         checks["configuration"] = dict(ok=False, error=str(exc))
     return dict(ok=all(v["ok"] for v in checks.values()), checks=checks, preferences_changed=False,
